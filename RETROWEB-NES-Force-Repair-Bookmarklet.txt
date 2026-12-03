@@ -1,0 +1,1 @@
+javascript:(()=>{if(location.protocol==="file:"){alert("Open RETROWEB through its local HTTP server first.");return;}import(new URL("./retroweb-nes-force-repair.js?v=0.5.30",location.href).href).catch(e=>alert("RETROWEB NES repair could not start: "+(e?.message||e)));})();

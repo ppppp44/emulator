@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0e13">
+  <meta name="description" content="RETROWEB — a browser-based retro gaming frontend powered by Libretro WebAssembly cores.">
+  <title>RETROWEB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+  <link rel="stylesheet" href="style.css?v=0.5.41">
+  <script type="importmap">
+    {
+      "imports": {
+        "@easywasm/wasi": "https://esm.sh/@easywasm/wasi@0.0.8"
+      }
+    }
+  </script>
+  <script type="module" src="js/app.js?v=0.5.41"></script>
+</head>
+<body>
+  <div class="boot-screen" id="bootScreen" aria-label="RETROWEB boot sequence">
+    <div class="boot-mark"><span class="boot-symbol">R</span><span>RETROWEB</span></div>
+    <div class="boot-track"><i></i></div>
+    <div class="boot-caption" id="bootCaption">INITIALIZING GAME LIBRARY</div>
+  </div>
+
+  <div class="app-shell" id="appShell" aria-hidden="true">
+    <aside class="sidebar">
+      <a class="brand" href="#library" aria-label="RETROWEB home">
+        <span class="brand-icon">R</span>
+        <span class="brand-word">retro<span>web</span><small>WEB EDITION 0.5.41</small></span>
+      </a>
+
+      <div class="side-label">WORKSPACE</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-view="library"><span class="nav-icon">▦</span><span>Library</span><kbd>1</kbd></button>
+        <button class="nav-item" data-view="cores"><span class="nav-icon">◈</span><span>Core manager</span><kbd>2</kbd></button>
+        <button class="nav-item" data-view="install"><span class="nav-icon">⇩</span><span>Installation</span><kbd>3</kbd></button>
+        <button class="nav-item" data-view="controllers"><span class="nav-icon">🎮</span><span>Controllers</span><kbd>4</kbd></button>
+        <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span><span>Settings</span><kbd>5</kbd></button>
+      </nav>
+
+      <div class="side-divider"></div>
+      <div class="side-label side-label-row"><span>PLATFORMS</span><span id="platformCount">00</span></div>
+      <div class="platform-list" id="platformFilters">
+        <button class="platform-filter active" data-system="all"><span class="platform-dot all-dot"></span>All games<span class="platform-total" id="allGameCount">0</span></button>
+        <button class="platform-filter" data-system="NES"><span class="platform-dot nes-dot"></span>Nintendo NES</button>
+        <button class="platform-filter" data-system="GB"><span class="platform-dot gb-dot"></span>Game Boy</button>
+        <button class="platform-filter" data-system="GBC"><span class="platform-dot gbc-dot"></span>Game Boy Color</button>
+        <button class="platform-filter" data-system="GBA"><span class="platform-dot gbc-dot"></span>Game Boy Advance</button>
+        <button class="platform-filter" data-system="SNES"><span class="platform-dot pce-dot"></span>Super Nintendo</button>
+        <button class="platform-filter" data-system="MD"><span class="platform-dot sms-dot"></span>Mega Drive</button>
+        <button class="platform-filter" data-system="A2600"><span class="platform-dot atari-dot"></span>Atari 2600</button>
+        <button class="platform-filter" data-system="PCE"><span class="platform-dot pce-dot"></span>PC Engine</button>
+        <button class="platform-filter" data-system="NGP"><span class="platform-dot ngp-dot"></span>Neo Geo Pocket</button>
+        <button class="platform-filter" data-system="NGC"><span class="platform-dot ngp-dot"></span>Neo Geo Pocket Color</button>
+        <button class="platform-filter" data-system="SMS"><span class="platform-dot sms-dot"></span>Master System</button>
+        <button class="platform-filter" data-system="GG"><span class="platform-dot gg-dot"></span>Game Gear</button>
+        <button class="platform-filter" data-system="PS1"><span class="platform-dot pce-dot"></span>PlayStation</button>
+        <button class="platform-filter" data-system="N64"><span class="platform-dot nes-dot"></span>Nintendo 64</button>
+        <button class="platform-filter" data-system="ARCADE"><span class="platform-dot atari-dot"></span>Arcade</button>
+        <button class="platform-filter" data-system="LYNX"><span class="platform-dot atari-dot"></span>Atari Lynx</button>
+        <button class="platform-filter" data-system="VB"><span class="platform-dot nes-dot"></span>Virtual Boy</button>
+        <button class="platform-filter" data-system="WSWAN"><span class="platform-dot gg-dot"></span>WonderSwan</button>
+        <button class="platform-filter" data-system="COLECO"><span class="platform-dot sms-dot"></span>ColecoVision</button>
+        <button class="platform-filter" data-system="SG1000"><span class="platform-dot sms-dot"></span>Sega SG-1000</button>
+        <button class="platform-filter" data-system="ODYSSEY2"><span class="platform-dot pce-dot"></span>Odyssey²</button>
+        <button class="platform-filter" data-system="C64"><span class="platform-dot pce-dot"></span>Commodore 64</button>
+        <button class="platform-filter" data-system="32X"><span class="platform-dot sms-dot"></span>Sega 32X</button>
+        <button class="platform-filter" data-system="DREAMCAST"><span class="platform-dot sms-dot"></span>Dreamcast</button>
+        <button class="platform-filter" data-system="DS"><span class="platform-dot gg-dot"></span>Nintendo DS</button>
+        <button class="platform-filter" data-system="3DS"><span class="platform-dot nes-dot"></span>Nintendo 3DS</button>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="storage-card">
+          <div class="storage-top"><span class="storage-led"></span><span>LOCAL STORAGE</span><span class="storage-status">READY</span></div>
+          <div class="storage-title">Your games stay yours.</div>
+          <div class="storage-copy">Library data is saved in this browser on this device.</div>
+        </div>
+        <div class="profile-row"><div class="profile-avatar">RW</div><div><strong>Player One</strong><small>LOCAL PROFILE</small></div><span class="profile-menu">•••</span></div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="breadcrumb"><span>RETROWEB</span><b>/</b><strong id="breadcrumbCurrent">LIBRARY</strong></div>
+        <div class="top-actions">
+          <div class="system-pill"><span class="live-dot"></span> BROWSER SYSTEM ONLINE</div>
+          <button class="icon-button" id="helpButton" title="Help" aria-label="Help">?</button>
+          <button class="avatar-small" title="Player One">P</button>
+        </div>
+      </header>
+
+      <section class="view active" id="libraryView">
+        <div class="hero-panel">
+          <div class="hero-noise"></div>
+          <div class="hero-content">
+            <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL ARCADE</div>
+            <h1>Press start.<br><em>Stay awhile.</em></h1>
+            <p>Your games. Your cores. Your corner of the retro universe.</p>
+            <p class="hero-import-hint">Select up to <strong>100 ROM files or ZIP/7z archives</strong> at once. Archives are unpacked and supported games inside are added automatically (up to 10,000 ROMs / 15 GB expanded per batch; nested ZIP/7z archives unpack up to 6 levels deep; ZIP entries may be up to 15 GB and 7z entries up to 512 MB). Libretro is preferred for gameplay; SteamGridDB can fill missing box art after Libretro thumbnails are checked. Use Ctrl or Shift to multi-select.</p>
+            <div class="hero-buttons">
+              <button class="primary-button" id="heroAddGame"><span>＋</span> Add games</button>
+              <button class="secondary-button" id="heroAddCore">Add Libretro core <span>↗</span></button>
+            </div>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="orb orb-one"></div><div class="orb orb-two"></div>
+            <div class="hero-grid"></div>
+            <div class="hero-console"><div class="console-screen"><div class="screen-scan"></div><div class="screen-logo">R<span>W</span></div><div class="screen-caption">INSERT YOUR NEXT ADVENTURE</div></div><div class="console-light"></div><div class="console-controls"><i></i><i></i><b></b><b></b></div></div>
+            <div class="floating-chip chip-a">8-BIT<br><small>READY</small></div><div class="floating-chip chip-b">WASM<br><small>POWERED</small></div>
+          </div>
+          <div class="hero-index">001 <span>/</span> 003</div>
+        </div>
+
+        <section class="import-progress-panel hidden" id="importProgressPanel" aria-live="polite" aria-atomic="true">
+          <div class="import-progress-heading">
+            <div>
+              <span class="import-progress-eyebrow">LIBRARY IMPORT</span>
+              <strong id="importProgressTitle">Preparing your files…</strong>
+              <p id="importProgressDetail">Getting the import queue ready.</p>
+            </div>
+            <button class="import-progress-dismiss" id="dismissImportProgress" type="button" aria-label="Dismiss import summary" disabled>×</button>
+          </div>
+          <div class="import-progress-track" id="importProgressTrack" role="progressbar" aria-label="Game import progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="importProgressFill"></span></div>
+          <div class="import-progress-footer"><span id="importProgressCounts">0 added · 0 duplicates skipped · 0 failed</span><span id="importProgressPercent">0%</span></div>
+          <p class="import-progress-errors hidden" id="importProgressErrors"></p>
+        </section>
+
+        <div class="stats-row">
+          <div class="stat-card"><div class="stat-icon stat-icon-green">▦</div><div><span class="stat-label">YOUR LIBRARY</span><strong id="statGames">0</strong><small>games added</small></div></div>
+          <div class="stat-card"><div class="stat-icon stat-icon-purple">◈</div><div><span class="stat-label">INSTALLED CORES</span><strong id="statCores">0</strong><small>ready to run</small></div></div>
+          <div class="stat-card"><div class="stat-icon stat-icon-orange">⌁</div><div><span class="stat-label">PLATFORMS</span><strong id="statSystems">0</strong><small>represented</small></div></div>
+          <div class="stat-card stat-card-status"><div class="status-ring"><span>✓</span></div><div><span class="stat-label">SYSTEM STATUS</span><strong>All systems go</strong><small>Local browser storage active</small></div></div>
+        </div>
+
+        <div class="section-heading library-heading">
+          <div><div class="eyebrow eyebrow-muted">COLLECTION</div><h2>Your library <span id="libraryCountLabel">(0)</span></h2></div>
+          <div class="library-tools"><label class="search-box"><span>⌕</span><input type="search" id="gameSearch" placeholder="Search games..." autocomplete="off"><kbd>/</kbd></label><button class="view-toggle active" id="gridViewButton" title="Grid view">▦</button><button class="view-toggle" id="listViewButton" title="List view">☷</button></div>
+        </div>
+
+        <div class="empty-state" id="emptyState">
+          <div class="empty-art"><div class="empty-cart">＋</div><div class="empty-spark spark-one">✦</div><div class="empty-spark spark-two">✧</div></div>
+          <div class="empty-kicker">A FRESH MEMORY CARD</div>
+          <h3>Your library is waiting.</h3>
+          <p>Bring in a game file you own and pair it with a compatible Libretro WASM core to start playing.</p>
+          <div class="empty-actions"><button class="primary-button" id="emptyAddGame">＋ Import a game</button><button class="text-button" id="emptyAddCore">Set up a core first <span>→</span></button></div>
+          <div class="empty-footnote">ONLINE CORES: 22+ INSTALLABLE / EXPERIMENTAL CORES · NES · GB/GBC/GBA · SNES · SEGA · PS1 · N64 · DREAMCAST · ARCADE + MORE</div>
+        </div>
+        <div class="game-grid" id="gameGrid"></div>
+        <div class="list-wrap hidden" id="gameList"></div>
+      </section>
+
+      <section class="view" id="coresView">
+        <div class="page-intro"><div class="eyebrow"><span class="eyebrow-line"></span> THE ENGINE ROOM</div><h1>Core <em>manager.</em></h1><p>Install browser-ready Libretro cores directly. RETROWEB downloads matched JavaScript + WebAssembly pairs or unpacks validated core archives for you.</p></div>
+        <div class="core-callout"><div class="core-callout-icon">◈</div><div><strong>One click. Full core package. Installed locally.</strong><p>RETROWEB validates Emscripten JavaScript + WebAssembly pairs, including cores delivered inside ZIP archives. Existing installed cores and game saves stay in this browser.</p></div><a href="https://nostalgist.js.org/apis/launch/" target="_blank" rel="noreferrer">PLAYER DOCS ↗</a></div>
+        <div class="section-heading core-heading"><div><div class="eyebrow eyebrow-muted">READY-TO-INSTALL LIBRETRO CORES</div><h2>Online catalog <span>· LIBRETRO + EXPERIMENTAL</span></h2></div><span class="catalog-source-label">JSDELIVR · LIBRETRO BUILD MIRROR</span></div>
+        <div class="online-core-grid" id="onlineCoreGrid"></div>
+        <div class="online-core-status" id="onlineCoreStatus" role="status" aria-live="polite">Choose a core to install its matching Emscripten loader and WASM binary. ZIP bundles are extracted and checked before saving.</div>
+        <div class="section-heading core-heading installed-heading"><div><div class="eyebrow eyebrow-muted">INSTALLED ENGINES</div><h2>Your cores <span id="coreCountLabel">(0)</span></h2></div><button class="secondary-button" id="addCoreButton">＋ Import custom core</button></div>
+        <div class="core-list" id="coreList"></div>
+        <div class="core-empty" id="coreEmpty"><div class="core-empty-symbol">◈</div><strong>No cores installed yet.</strong><p>Pick an online core above. RETROWEB downloads and installs it automatically.</p><button class="secondary-button" id="coreEmptyAdd">Import a custom WASI core</button></div>
+        <div class="supported-panel"><div class="supported-title">ONLINE CORE CATALOG <span>INSTALLABLE SYSTEMS</span></div><div class="supported-grid">
+          <div><b>NES</b><span>FCEUmm / Nestopia</span><small>.nes · .fds</small></div><div><b>GB / GBC / GBA</b><span>Gambatte / mGBA</span><small>.gb · .gbc · .gba</small></div><div><b>SNES</b><span>Snes9x</span><small>.sfc · .smc</small></div><div><b>SEGA MD / SMS / GG</b><span>Genesis Plus GX</span><small>.md · .gen · .sms · .gg</small></div><div><b>ATARI 2600</b><span>Ardens</span><small>.a26</small></div><div><b>PC ENGINE</b><span>Geargrafx</span><small>.pce · .sgx</small></div><div><b>PLAYSTATION 1</b><span>PCSX-ReARMed</span><small>.cue · .chd · .pbp · .iso</small></div><div><b>NINTENDO 64</b><span>Mupen64Plus-Next · experimental</span><small>.z64 · .n64 · .v64</small></div><div><b>ARCADE</b><span>FinalBurn Neo / MAME 2003-Plus</span><small>.zip ROM sets</small></div><div><b>ATARI LYNX / VIRTUAL BOY</b><span>Beetle cores</span><small>.lnx · .vb</small></div><div><b>WONDERSWAN</b><span>Beetle WonderSwan</span><small>.ws · .wsc</small></div><div><b>COLECOVISION</b><span>Gearcoleco</span><small>.col</small></div><div><b>SEGA SG-1000 / 32X</b><span>Gearsystem / PicoDrive</span><small>.sg · .sc · .32x</small></div><div><b>ODYSSEY² / C64</b><span>O2EM / VICE x64sc</span><small>.o2 · .d64 · .prg</small></div><div><b>SEGA DREAMCAST</b><span>Flycast WASM · experimental preview</span><small>.cdi · .gdi · .chd · BIOS required</small></div><div><b>NINTENDO DS</b><span>melonDS · WebRetro v6.5 legacy build</span><small>.nds · .dsi · .ids</small></div><div><b>NINTENDO 3DS</b><span>Azahar · EmulatorJS 4.3.0-pre · experimental</span><small>.3ds · .cci · .cxi · decrypted only</small></div>
+        </div><p class="catalog-compat-note">EmulatorJS adds an integrated second browser runtime for 3DO, Atari 5200/7800/Jaguar, PSP, Saturn, 3DS, PC Engine, PC-FX, WonderSwan, Neo Geo Pocket, MS-DOS and Commodore systems. Install the single EmulatorJS multi-system runtime once, then select it for any compatible game. Most use the stable CDN build; 3DS uses the explicitly experimental 4.3.0-pre Azahar core and needs cross-origin isolation. Dreamcast is not in EmulatorJS's current official core map; its separate Flycast WASM preview remains experimental and downloads through RETROWEB's local server proxy. GameCube/Wii, CD-i and Intellivision do not yet have verified RETROWEB launch profiles.</p></div>
+
+        <details class="compatibility-matrix-panel">
+          <summary><span>FULL SYSTEM COMPATIBILITY MATRIX</span><small>Official Libretro WASM · EmulatorJS WASM · notable cores</small></summary>
+          <div class="compatibility-table-wrap"><table class="compatibility-table">
+            <thead><tr><th>Console / System</th><th>Official Libretro WASM</th><th>EmulatorJS / community WASM</th><th>Notable cores / status</th></tr></thead>
+            <tbody>
+              <tr><td>NES / Famicom</td><td>Yes</td><td>Yes</td><td>FCEUmm, Nestopia, QuickNES</td></tr>
+              <tr><td>SNES / Super Famicom</td><td>Yes</td><td>Yes</td><td>Snes9x, bsnes</td></tr>
+              <tr><td>Nintendo 64</td><td>Limited / experimental</td><td>Yes</td><td>Mupen64Plus-Next, Parallel N64</td></tr>
+              <tr><td>Game Boy / GBC / GBA</td><td>Yes</td><td>Yes</td><td>Gambatte, mGBA, VBA Next, TGB Dual</td></tr>
+              <tr><td>Nintendo DS</td><td>Limited / legacy WebRetro build</td><td>Yes</td><td>melonDS, DeSmuME, DeSmuME 2015</td></tr>
+              <tr><td>Nintendo 3DS</td><td>No</td><td>Experimental</td><td>Azahar · EmulatorJS 4.3.0-pre, threaded</td></tr>
+              <tr><td>Virtual Boy</td><td>Yes</td><td>Yes</td><td>Beetle VB / Mednafen VB</td></tr>
+              <tr><td>Sega Master System / Game Gear</td><td>Yes</td><td>Yes</td><td>Genesis Plus GX, SMS Plus</td></tr>
+              <tr><td>Sega Genesis / Mega Drive / CD</td><td>Yes</td><td>Yes</td><td>Genesis Plus GX, PicoDrive</td></tr>
+              <tr><td>Sega 32X</td><td>Yes</td><td>Yes</td><td>PicoDrive</td></tr>
+              <tr><td>Sega Saturn</td><td>Not in current bundled list</td><td>Yes</td><td>Yabause</td></tr>
+              <tr><td>Sega Dreamcast</td><td>No</td><td>Separate experimental runtime</td><td>Flycast WASM v1.0 · local fetch proxy, WebGL 2 and BIOS required</td></tr>
+              <tr><td>Sony PlayStation (PS1)</td><td>Yes</td><td>Yes</td><td>PCSX-ReARMed, Mednafen PSX</td></tr>
+              <tr><td>Sony PSP</td><td>No</td><td>Experimental / threaded</td><td>PPSSPP</td></tr>
+              <tr><td>PC Engine / TurboGrafx-16 / CD</td><td>Yes</td><td>Yes</td><td>Mednafen PCE</td></tr>
+              <tr><td>NEC PC-FX</td><td>Yes</td><td>Yes</td><td>Mednafen PC-FX</td></tr>
+              <tr><td>Atari 2600 / 5200 / 7800 / Lynx / Jaguar</td><td>Yes</td><td>Yes</td><td>Stella, A5200, ProSystem, Handy, Virtual Jaguar</td></tr>
+              <tr><td>3DO</td><td>Yes</td><td>Yes</td><td>Opera</td></tr>
+              <tr><td>Philips CD-i</td><td>Not installed</td><td>Not verified in the official EmulatorJS core map</td><td>SAME CD-i is not exposed as a tested RETROWEB system profile</td></tr>
+              <tr><td>WonderSwan / Neo Geo Pocket</td><td>Yes</td><td>Yes</td><td>Mednafen WonderSwan / NGP</td></tr>
+              <tr><td>ColecoVision</td><td>Yes</td><td>Yes</td><td>Gearcoleco</td></tr>
+              <tr><td>Intellivision</td><td>Potential / not installed</td><td>Not verified</td><td>FreeIntv is listed in community builds; no verified RETROWEB launch profile yet</td></tr>
+              <tr><td>Arcade / MAME</td><td>Yes</td><td>Yes</td><td>FBNeo, MAME 2003-Plus</td></tr>
+              <tr><td>Home computers</td><td>Yes / varies by system</td><td>Yes</td><td>VICE (C64/C128/PET/Plus4/VIC-20), PUAE (Amiga), DOSBox Pure · threaded</td></tr>
+              <tr><td>GameCube / Wii</td><td>No practical browser core</td><td>No</td><td>Dolphin is not integrated</td></tr>
+            </tbody>
+          </table></div>
+          <p class="catalog-compat-note">“Supported” means a runtime/core is documented or included in the catalog, not that every ROM, BIOS or browser has been live-tested. EmulatorJS runs in an isolated iframe and downloads official runtime files from its CDN when a game is launched. Core IDs are mapped to the runtime's actual names (for example, PPSSPP, DOSBox Pure and VICE), not just the display labels. 3DS, PSP and DOS require cross-origin isolation for threading. Dreamcast is a separate experimental Flycast build and is not part of EmulatorJS.</p>
+        </details>
+      </section>
+
+      <section class="view" id="installView">
+        <div class="page-intro install-intro"><div class="eyebrow"><span class="eyebrow-line"></span> SETUP AND COMPATIBILITY</div><h1>Installation <em>guide.</em></h1><p>Get the browser ready, choose the right Libretro WebAssembly format, and install a core that matches your game.</p></div>
+
+        <div class="install-hero">
+          <div class="install-hero-copy"><div class="install-pill"><span class="live-dot"></span> RETROWEB WEB EDITION · 0.5.41</div><h2>One click to install.<br><em>Matched cores, ready to play.</em></h2><p>RETROWEB uses local Libretro Emscripten cores as the preferred gameplay backend, with the official EmulatorJS runtime as a fallback for systems without a compatible Libretro core. ROMs remain in the existing library.</p><div class="install-hero-actions"><button class="primary-button" data-open-view="cores">Open core manager <span>→</span></button><a class="text-button" href="https://emulatorjs.org/docs/" target="_blank" rel="noreferrer">EmulatorJS docs ↗</a></div></div>
+          <div class="install-hero-art" aria-hidden="true"><div class="install-chip install-chip-one">WASI</div><div class="install-chip install-chip-two">WASM</div><div class="install-stack"><b>LIBRETRO</b><span>CORE</span><i></i><i></i><i></i></div></div>
+        </div>
+
+        <div class="section-heading install-section-heading"><div><div class="eyebrow eyebrow-muted">PICK THE MATCHING FORMAT</div><h2>Choose your installation path</h2></div></div>
+        <div class="install-route-grid">
+          <article class="install-route-card install-route-current">
+            <div class="install-route-top"><span class="install-route-index">PATH 01</span><span class="install-route-badge">RECOMMENDED · ONE CLICK</span></div>
+            <h3>Browser-ready RetroArch cores</h3>
+            <p class="install-route-lead">Use the Core Manager's online catalog. RETROWEB downloads the matched Emscripten loader and WebAssembly core as a pair.</p>
+            <div class="install-file-pair"><div><b>fceumm_libretro.js</b><small>JavaScript loader / Emscripten glue</small></div><span class="file-plus">+</span></div>
+            <div class="install-file-pair"><div><b>fceumm_libretro.wasm</b><small>NES core binary</small></div><span class="file-check">✓</span></div>
+            <ol class="install-steps-list">
+              <li><b>Open Core Manager.</b><span>Choose FCEUmm, Nestopia, or another supported system core.</span></li>
+              <li><b>Click Install core.</b><span>RETROWEB downloads both files from a version-pinned jsDelivr URL and validates the WASM module.</span></li>
+              <li><b>Start playing.</b><span>The pair is saved in this browser's IndexedDB and loaded through Nostalgist.js when you launch a matching game.</span></li>
+            </ol>
+            <div class="install-note">Catalog ZIP bundles are pinned to the <code>v1.22.2</code> Libretro Emscripten mirror, which describes its files as unmodified Buildbot extractions. The original direct-pair core installs remain on <code>v1.22.0</code> so previously installed versions are unaffected. N64 now uses the version-pinned upstream WebRetro v6.5 Mupen64Plus-Next build, which reports the N64 renderer fix. If an older N64 core is already installed, use its Update core button to replace only that core record. Installing a core needs internet access; the Nostalgist.js runtime is fetched the first time you launch a game.</div>
+            <a class="install-resource-link" href="https://nostalgist.js.org/guides/under-the-hood/" target="_blank" rel="noreferrer">HOW NOSTALGIST LOADS CORES ↗</a>
+          </article>
+
+          <article class="install-route-card install-route-alt">
+            <div class="install-route-top"><span class="install-route-index">PATH 02</span><span class="install-route-badge alt-badge">ADVANCED / LEGACY</span></div>
+            <h3>Custom WASI-shim cores</h3>
+            <p class="install-route-lead">For developers who build a Libretro core specifically for the separate <code>konsumer/libretro-wasm</code> WASI host shim.</p>
+            <div class="install-file-pair"><div><b>quicknes.wasm</b><small>Single module for the WASI host bridge</small></div><span class="file-check">✓</span></div>
+            <ol class="install-steps-list">
+              <li><b>Get the toolchain.</b><span>Use <code>wasi-sdk</code> 22+ and CMake 3.18+.</span></li>
+              <li><b>Build the cores.</b><span>Clone the host repository and run <code>npm run cores</code>.</span></li>
+              <li><b>Import the result.</b><span>Choose Import custom core and select a WASI-shim-compatible <code>.wasm</code> file.</span></li>
+            </ol>
+            <div class="install-note install-note-warning"><b>Important:</b> standard RetroArch Emscripten <code>.js</code> + <code>.wasm</code> pairs are not WASI-shim modules. Install those through the online catalog instead.</div>
+            <a class="install-resource-link" href="https://github.com/konsumer/libretro-wasm" target="_blank" rel="noreferrer">OPEN WASI HOST REPOSITORY ↗</a>
+          </article>
+        </div>
+
+        <div class="install-info-grid">
+          <article class="install-info-card"><div class="install-info-icon">01</div><div class="eyebrow eyebrow-muted">BEFORE YOU START</div><h3>Run RETROWEB over localhost</h3><p>Do not open <code>index.html</code> directly with <code>file://</code>. Start the included local server so Dreamcast isolation headers and the SteamGridDB artwork helper are available.</p><div class="install-command"><code>python serve.py</code><button type="button" data-copy="python serve.py" aria-label="Copy local server command">COPY</button></div><p>On Windows, double-click <code>serve.bat</code>. On Linux/macOS, run the command above from the project folder. Then open <code>http://localhost:8000</code>.</p></article>
+          <article class="install-info-card"><div class="install-info-icon">02</div><div class="eyebrow eyebrow-muted">HOSTING A CORE YOURSELF</div><h3>MIME type and CORS</h3><p>When a core is fetched from a server, serve <code>.wasm</code> as <code>application/wasm</code> for streaming compilation. If the core is on another origin, that server must allow the page's origin with CORS headers.</p><p>These rules apply to remote fetches. Importing a local file through RETROWEB's file picker is a different flow.</p><a href="https://developer.mozilla.org/en-US/docs/WebAssembly/Reference/JavaScript_interface/instantiateStreaming_static" target="_blank" rel="noreferrer">MDN: instantiateStreaming ↗</a></article>
+          <article class="install-info-card"><div class="install-info-icon">03</div><div class="eyebrow eyebrow-muted">MULTITHREADED BUILDS</div><h3>COOP / COEP are conditional</h3><p>Only Emscripten builds that use pthreads need browser cross-origin isolation. That generally means configuring <code>Cross-Origin-Opener-Policy: same-origin</code> and <code>Cross-Origin-Embedder-Policy: require-corp</code>.</p><p><strong>Dreamcast preview:</strong> RETROWEB includes <code>serve.py</code> / <code>serve.bat</code> to add these headers for the experimental Flycast build. Start it from the project folder and open <code>http://localhost:8000</code>.</p><p>Do not add these headers automatically for every core. Start with a single-threaded build unless you know the core requires threads.</p><a href="https://emscripten.org/docs/porting/pthreads.html" target="_blank" rel="noreferrer">Emscripten pthreads guide ↗</a></article>
+        </div>
+
+        <div class="install-section-block">
+          <div class="eyebrow eyebrow-muted">NES CORE NOTES</div><h2>FCEUmm or Nestopia?</h2>
+          <div class="install-nes-grid"><div><b>FCEUmm</b><p>Based on FCE Ultra with added support for many extra mappers, including obscure and unlicensed boards. A solid broad-compatibility choice.</p><a href="https://github.com/libretro/libretro-fceumm" target="_blank" rel="noreferrer">FCEUmm core details ↗</a></div><div><b>Nestopia UE</b><p>A cycle-accurate NES/Famicom emulator. Nostalgist lists <code>nestopia</code> as a supported default core name; it uses the same paired-file format.</p><a href="https://docs.libretro.com/library/nestopia/" target="_blank" rel="noreferrer">Nestopia core details ↗</a></div></div>
+          <div class="install-note"><b>Firmware note:</b> ordinary NES cartridge images (<code>.nes</code>) do not require a BIOS. Famicom Disk System images (<code>.fds</code>) require the FDS firmware file in the frontend's system directory. RETROWEB does not provide firmware files.</div>
+          <div class="install-note"><b>Build formats are not interchangeable.</b> Emscripten RetroArch pairs are launched through Nostalgist.js. The older WASI-shim <code>.wasm</code> files use a different host and must be imported as custom cores.</div>
+        </div>
+
+        <div class="install-section-block install-troubleshooting">
+          <div class="eyebrow eyebrow-muted">IF SOMETHING GOES WRONG</div><h2>Quick troubleshooting</h2>
+          <div class="install-trouble-row"><b>Core says “not installed” after refreshing</b><span>Installed core pairs are stored in this browser's IndexedDB. Use the same browser profile and site origin, and check Settings before clearing site data.</span></div>
+          <div class="install-trouble-row"><b>Core download fails</b><span>Check your connection, then retry. The installer uses version-pinned jsDelivr URLs and reports HTTP or validation errors in the Core Manager.</span></div>
+          <div class="install-trouble-row"><b>Black screen after Launch</b><span>Update to RETROWEB 0.2.1 or newer. The RetroArch/Nostalgist player uses its own WebGL canvas, while the advanced custom WASI player gets a separate 2D canvas. RETROWEB also starts each session on a fresh canvas and waits for the previous emulator to exit. If the game still stays black, check the console for core startup or ROM/firmware errors.</span></div>
+          <div class="install-trouble-row"><b>Core is installed but will not launch</b><span>Confirm the game extension matches the core's platform. Prefer an online catalog core for standard RetroArch Emscripten builds. If it still fails, remove and reinstall the core bundle so both paired files are refreshed together, then inspect the browser console for RETROWEB and Emscripten errors.</span></div>
+          <div class="install-trouble-row"><b>The game imports, but no matching core appears</b><span>Check that the game extension was recognized and that the installed core is assigned to the same system.</span></div>
+        </div>
+
+        <div class="install-sources">
+          <div><div class="eyebrow eyebrow-muted">RESEARCH AND REFERENCES</div><h2>Read the upstream docs</h2><p>These are the project docs and technical references used for this guide.</p></div>
+          <div class="install-source-links"><a href="https://github.com/arianrhodsandlot/retroarch-emscripten-build" target="_blank" rel="noreferrer">RetroArch Emscripten mirror · source ↗</a><a href="https://github.com/konsumer/libretro-wasm" target="_blank" rel="noreferrer">libretro-wasm · legacy host ↗</a><a href="https://github.com/konsumer/libretro-wasm-cores" target="_blank" rel="noreferrer">libretro-wasm-cores · Emscripten side modules ↗</a><a href="https://nostalgist.js.org/guides/under-the-hood/" target="_blank" rel="noreferrer">Nostalgist · under the hood ↗</a><a href="https://nostalgist.js.org/apis/launch/" target="_blank" rel="noreferrer">Nostalgist · launch API ↗</a><a href="https://buildbot.libretro.com/nightly/emscripten/" target="_blank" rel="noreferrer">Libretro · Emscripten buildbot ↗</a><a href="https://developer.mozilla.org/en-US/docs/WebAssembly/Reference/JavaScript_interface/instantiateStreaming_static" target="_blank" rel="noreferrer">MDN · WebAssembly streaming ↗</a></div>
+        </div>
+
+        <div class="install-footer-actions"><button class="primary-button" data-open-view="cores">Install a core <span>→</span></button><button class="secondary-button" data-open-view="library">Back to Library</button></div>
+      </section>
+
+      <section class="view" id="controllersView">
+        <div class="page-intro"><div class="eyebrow"><span class="eyebrow-line"></span> PLAYER INPUT CONFIGURATION</div><h1>Controller <em>studio.</em></h1><p>Connect a gamepad, test its inputs, and tune every button to your setup. Changes are saved in this browser.</p></div>
+
+        <div class="controller-top-grid">
+          <article class="controller-connection-card">
+            <div class="controller-card-kicker"><span class="controller-status-dot" id="controllerStatusDot"></span><span>DEVICE STATUS</span><span class="controller-card-index">INPUT 01</span></div>
+            <div class="controller-connection-body">
+              <div class="controller-device-copy"><div class="controller-device-state" id="controllerStatusTitle">No controller detected</div><div class="controller-device-name" id="controllerDeviceName">Connect a USB or Bluetooth gamepad</div><div class="controller-device-meta" id="controllerDeviceMeta">Waiting for browser input</div></div>
+              <div class="controller-device-art" aria-hidden="true"><svg viewBox="0 0 520 280" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Illustration of a game controller">
+                <defs>
+                  <linearGradient id="padBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#354a50"/><stop offset=".48" stop-color="#1d2c34"/><stop offset="1" stop-color="#101920"/></linearGradient>
+                  <linearGradient id="padGrip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b4148"/><stop offset="1" stop-color="#111b22"/></linearGradient>
+                  <linearGradient id="stick" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#435b61"/><stop offset="1" stop-color="#17242b"/></linearGradient>
+                </defs>
+                <path d="M165 48c-35-3-61 11-78 46L32 204c-12 32 13 58 43 42l76-44h218l76 44c30 16 55-10 43-42L433 94c-17-35-43-49-78-46-41 4-66 15-95 15s-54-11-95-15z" fill="url(#padBody)" stroke="#79958b" stroke-width="5" stroke-linejoin="round"/>
+                <path d="M111 82c-22 10-35 28-46 55l-35 67c-7 19 6 36 23 35l73-42 29-97zM409 82c22 10 35 28 46 55l35 67c7 19-6 36-23 35l-73-42-29-97z" fill="url(#padGrip)" opacity=".65"/>
+                <path d="M117 124v80M77 164h80" stroke="#a8b9b2" stroke-width="16" stroke-linecap="round"/><circle cx="117" cy="164" r="11" fill="#25363d" stroke="#617b71" stroke-width="3"/>
+                <circle cx="383" cy="116" r="19" fill="#9af2c6" stroke="#d3ffe7" stroke-width="3"/><circle cx="426" cy="158" r="19" fill="#b7a1ff" stroke="#e4dcff" stroke-width="3"/><circle cx="340" cy="158" r="19" fill="#ffbd83" stroke="#ffe0c4" stroke-width="3"/><circle cx="383" cy="200" r="19" fill="#8ed5ff" stroke="#d4f0ff" stroke-width="3"/>
+                <circle cx="224" cy="150" r="27" fill="url(#stick)" stroke="#657f77" stroke-width="4"/><circle cx="224" cy="145" r="17" fill="#1a292f" stroke="#405a54" stroke-width="3"/>
+                <circle cx="296" cy="150" r="27" fill="url(#stick)" stroke="#657f77" stroke-width="4"/><circle cx="296" cy="145" r="17" fill="#1a292f" stroke="#405a54" stroke-width="3"/>
+                <rect x="238" y="83" width="44" height="11" rx="5.5" fill="#7a8b8c"/><rect x="238" y="103" width="44" height="7" rx="3.5" fill="#53696b"/>
+                <path d="M185 48l-9-19q-3-8 7-10h58l15 19M335 48l9-19q3-8-7-10h-58l-15 19" fill="#1a2930" stroke="#79958b" stroke-width="3" stroke-linejoin="round"/>
+                <text x="383" y="122" text-anchor="middle" font-size="11" font-family="monospace" fill="#10231b" font-weight="700">A</text><text x="426" y="164" text-anchor="middle" font-size="11" font-family="monospace" fill="#21183d" font-weight="700">X</text><text x="340" y="164" text-anchor="middle" font-size="11" font-family="monospace" fill="#392311" font-weight="700">Y</text><text x="383" y="206" text-anchor="middle" font-size="11" font-family="monospace" fill="#10283a" font-weight="700">B</text>
+              </svg></div>
+            </div>
+            <div class="controller-connect-footer"><span id="controllerConnectionHint">Click scan, then press any button on your controller.</span><button class="primary-button" id="scanControllerButton">Scan for controller ↗</button></div>
+          </article>
+
+          <article class="controller-tuning-card">
+            <div class="settings-card-title">INPUT TUNING</div>
+            <div class="controller-tuning-heading"><div><strong>Stick deadzone</strong><p>Ignore tiny stick movement to prevent drift.</p></div><output id="controllerDeadzoneValue">28%</output></div>
+            <input type="range" id="controllerDeadzone" min="10" max="60" step="1" value="28" class="controller-range">
+            <div class="controller-range-labels"><span>MORE PRECISE</span><span>LESS DRIFT</span></div>
+            <div class="controller-live-input"><span class="live-dot"></span><div><b>LIVE INPUT</b><small id="controllerLiveInput">No input yet</small></div></div>
+            <button class="controller-reset-button" id="resetControllerButton">↺ Reset all controls</button>
+          </article>
+        </div>
+
+        <article class="controller-mapping-card">
+          <div class="controller-mapping-header"><div><div class="eyebrow eyebrow-muted">BUTTON LAYOUT</div><h2>Input mapping <span>· PLAYER 1</span></h2><p>Choose Remap, then press the button or move the stick direction you want to assign.</p></div><span class="controller-layout-pill">STANDARD GAMEPAD</span></div>
+          <div class="controller-mapping-grid" id="controllerMappingGrid"></div>
+          <div class="controller-remap-status" id="controllerRemapStatus" role="status" aria-live="polite">Standard mapping is active. D-pad and left stick directions are both supported.</div>
+        </article>
+
+        <article class="controller-mapping-card analog-mapping-card">
+          <div class="controller-mapping-header"><div><div class="eyebrow eyebrow-muted">TRUE ANALOG INPUT</div><h2>Joystick axis mapping <span>· PS1 / N64 / DREAMCAST</span></h2><p>Move each stick to detect its physical axis. N64 uses the left stick for Mario's movement and maps the right stick to the D-pad instead of the camera C-buttons.</p></div><span class="controller-layout-pill">4 AXES</span></div>
+          <div class="controller-mapping-grid" id="analogStickMappingGrid"></div>
+          <div class="controller-remap-status" id="analogStickRemapStatus" role="status" aria-live="polite">Default layout: left stick uses axes 1–2; right stick uses axes 3–4. On N64, the right stick controls the D-pad. Use INV if a direction feels reversed.</div>
+        </article>
+
+        <article class="controller-mapping-card keyboard-mapping-card">
+          <div class="controller-mapping-header"><div><div class="eyebrow eyebrow-muted">KEYBOARD CONFIGURATION</div><h2>Keyboard setup <span>· PLAYER 1</span></h2><p>Select Change, then press the key you want to assign. Your layout is saved locally and applied the next time a game launches.</p></div><button class="controller-reset-button keyboard-reset-button" id="resetKeyboardButton" type="button">↺ Reset keyboard</button></div>
+          <div class="controller-mapping-grid" id="keyboardMappingGrid"></div>
+          <div class="controller-remap-status" id="keyboardRemapStatus" role="status" aria-live="polite">Default keyboard layout is active. Escape is reserved for the pause menu.</div>
+          <div class="keyboard-analog-heading"><span class="eyebrow eyebrow-muted">ANALOG JOYSTICK KEYS</span><p>Map keyboard keys to real left/right stick directions. These send full digital tilt to games that require analog movement, including PS1, N64 and Dreamcast.</p></div>
+          <div class="controller-mapping-grid keyboard-analog-grid" id="keyboardAnalogMappingGrid"></div>
+          <div class="controller-remap-status" id="keyboardAnalogRemapStatus" role="status" aria-live="polite">Defaults: I/K/J/L = left stick; T/G/F/H = right stick. Change any direction below.</div>
+        </article>
+
+        <div class="controller-bottom-note"><span class="controller-note-icon">i</span><p>RETROWEB uses the browser Gamepad API for controllers and RetroArch keyboard bindings for Emscripten cores. Some browsers only reveal a controller after you press a button once. Escape is reserved for pause. Keyboard sticks default to I/K/J/L and T/G/F/H; both keyboard and controller directions are remappable. <a href="https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API" target="_blank" rel="noreferrer">About browser gamepad support ↗</a></p></div>
+      </section>
+
+      <section class="view" id="settingsView">
+        <div class="page-intro"><div class="eyebrow"><span class="eyebrow-line"></span> PERSONALIZE YOUR SPACE</div><h1>System <em>settings.</em></h1><p>A few switches to make RETROWEB feel like yours.</p></div>
+        <div class="settings-layout">
+          <div class="settings-card"><div class="settings-card-title">APPEARANCE</div><div class="setting-row"><div><strong>Accent color</strong><p>Choose the highlight color used throughout the interface.</p></div><select id="accentSelect" class="setting-select"><option value="mint">Arcade mint</option><option value="violet">Pixel violet</option><option value="amber">CRT amber</option><option value="blue">Electric blue</option></select></div><div class="setting-row"><div><strong>Reduce motion</strong><p>Reduce interface animations and transitions.</p></div><label class="switch"><input type="checkbox" id="reduceMotion"><span></span></label></div></div>
+          <div class="settings-card steamgriddb-settings-card">
+            <div class="settings-card-title">MISSING BOX ART FALLBACK · STEAMGRIDDB</div>
+            <p class="sgdb-description">RETROWEB tries the matching Libretro thumbnail playlist first for every system. When no Libretro cover exists, SteamGridDB can supply a community-made fallback. Returned images are cached in your existing game library.</p>
+            <label class="sgdb-field-label" for="steamGridDbKeyInput">STEAMGRIDDB API KEY</label>
+            <input id="steamGridDbKeyInput" class="sgdb-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your API key here">
+            <label class="sgdb-remember"><input type="checkbox" id="steamGridDbRememberKey"><span>Remember this key in this browser (stored locally)</span></label>
+            <div class="sgdb-actions">
+              <button class="primary-button" id="saveSteamGridDbKeyButton" type="button">Save &amp; test key</button>
+              <button class="secondary-button" id="retryMissingArtworkButton" type="button" disabled>Retry missing artwork</button>
+              <button class="danger-button" id="forgetSteamGridDbKeyButton" type="button" disabled>Forget key</button>
+            </div>
+            <div class="sgdb-status" id="steamGridDbStatus" role="status" aria-live="polite">No SteamGridDB key configured. Libretro is primary; SteamGridDB is the optional fallback for missing covers across all systems.</div>
+            <p class="sgdb-help">Get your key from <a href="https://www.steamgriddb.com/profile/preferences/api" target="_blank" rel="noreferrer">SteamGridDB API preferences ↗</a>. Never paste your key into a public chat or share it with anyone.</p>
+          </div>
+          <div class="settings-card emulatorjs-firmware-card">
+            <div class="settings-card-title">EMULATORJS BIOS / FIRMWARE VAULT</div>
+            <p class="sgdb-description">Import firmware you own for systems that need it. Files are stored locally in RETROWEB's existing IndexedDB system-files store and passed only to the selected system at launch.</p>
+            <label class="sgdb-field-label" for="emulatorJSBiosSystemSelect">TARGET SYSTEM</label>
+            <select id="emulatorJSBiosSystemSelect" class="setting-select"><option value="PS1">PlayStation (PS1)</option><option value="SATURN">Sega Saturn</option><option value="3DO">Panasonic 3DO</option><option value="PCE">PC Engine / TurboGrafx</option><option value="PCFX">NEC PC-FX</option></select>
+            <div class="sgdb-actions"><button class="primary-button" type="button" id="importEmulatorJSBiosButton">＋ Add BIOS / firmware files</button></div>
+            <div class="sgdb-status" id="emulatorJSBiosStatus" role="status" aria-live="polite">No optional BIOS/firmware files saved.</div>
+            <p class="sgdb-help">Use firmware files from your own hardware. Required filenames vary by core; RETROWEB selects known filenames when available. 3DS, PSP and DOS also need cross-origin isolation for threaded cores.</p>
+          </div>
+          <div class="settings-card"><div class="settings-card-title">LOCAL DATA</div><div class="setting-row"><div><strong>Library storage</strong><p>Games and cores are stored in this browser's IndexedDB database.</p></div><span class="setting-value" id="storageStatus">READY</span></div><div class="setting-row"><div><strong>Recheck old Arcade archives</strong><p>Searches every saved Arcade record by its actual ZIP/7z signature, extracts playable games, and replaces old archive wrappers. This can recover archives imported in earlier RETROWEB versions.</p><p class="legacy-archive-status" id="legacyArchiveRescanStatus" role="status" aria-live="polite">Automatic legacy check runs after startup.</p></div><button class="secondary-button" id="recheckLegacyArcadeButton" type="button">Recheck library</button></div><div class="setting-row"><div><strong>Clear local library</strong><p>Remove imported games and core files from this browser.</p></div><button class="danger-button" id="clearLibraryButton">Clear data</button></div></div>
+          <div class="settings-card about-card"><div class="settings-card-title">ABOUT RETROWEB</div><div class="about-brand"><span class="brand-icon">R</span><div><strong>RETROWEB WEB EDITION</strong><small>VERSION 0.5.41 · LEGACY ARCADE ARCHIVE RECOVERY</small></div></div><p>Built with HTML, CSS and JavaScript. Libretro core pairs are stored locally in IndexedDB; EmulatorJS systems run in an isolated iframe using the official CDN runtime.</p><div class="about-links"><a href="https://docs.libretro.com/development/libretro-overview/" target="_blank" rel="noreferrer">ABOUT LIBRETRO ↗</a><a href="https://github.com/konsumer/libretro-wasm" target="_blank" rel="noreferrer">LEGACY WASI HOST ↗</a></div></div>
+        </div>
+      </section>
+
+      <footer class="app-footer"><span>RETROWEB <b>WEB EDITION</b></span><span>MADE FOR THE LOVE OF PLAY <i>✦</i></span><span id="footerClock">LOCAL MODE</span></footer>
+    </main>
+  </div>
+
+  <input type="file" id="gameFileInput" data-max-files="100" accept=".nes,.fds,.gb,.gbc,.gba,.sfc,.smc,.md,.gen,.sms,.gg,.a26,.a52,.a78,.pce,.sgx,.fx,.pcfx,.ngp,.ngc,.cue,.chd,.pbp,.iso,.m3u,.z64,.n64,.v64,.ndd,.zip,.7z,.lnx,.lyx,.vb,.ws,.wsc,.col,.sg,.sc,.o2,.d64,.g64,.t64,.tap,.prg,.crt,.d71,.d81,.p00,.vic,.20,.32x,.cdi,.gdi,.elf,.lst,.cso,.psp,.sat,.ccd,.j64,.jag,.adf,.adz,.dms,.ipf,.nds,.dsi,.ids,.3ds,.cci,.cxi,.app,.3dsx,.int,.exe,.com,.bat,.dsk,.img" hidden multiple>
+  <input type="file" id="dreamcastGameInput" accept=".cdi,.gdi,.chd,.cue,.iso,.elf,.bin,.lst,.zip,.7z" multiple hidden>
+  <input type="file" id="systemBiosInput" accept=".bin,application/octet-stream" multiple hidden>
+  <input type="file" id="emulatorJSBiosInput" accept=".bin,.rom,.pce,.fx,application/octet-stream" multiple hidden>
+  <input type="file" id="coreFileInput" accept=".wasm,application/wasm" hidden>
+  <input type="file" id="coverFileInput" accept="image/png,image/jpeg,image/webp,image/avif" hidden>
+  <input type="file" id="batterySaveFileInput" accept=".srm,.sav,application/octet-stream" hidden>
+  <input type="file" id="stateFileInput" accept=".state,.state1,.state2,.state3,application/octet-stream" hidden>
+
+  <div class="modal-backdrop" id="coreModal" aria-hidden="true">
+    <div class="modal modal-small" role="dialog" aria-modal="true" aria-labelledby="coreModalTitle">
+      <button class="modal-close" data-close="coreModal" aria-label="Close">×</button>
+      <div class="modal-eyebrow">ENGINE INSTALLER</div><h2 id="coreModalTitle">Add a <em>Libretro core.</em></h2>
+      <p class="modal-copy">Choose which system this WebAssembly core is designed to emulate.</p>
+      <div class="file-chip"><span>◈</span><div><strong id="coreFileName">core.wasm</strong><small id="coreFileSize">WASM CORE</small></div><span class="file-chip-check">✓</span></div>
+      <label class="field-label" for="coreSystemSelect">TARGET SYSTEM</label>
+      <select id="coreSystemSelect" class="modal-select">
+        <option value="NES">Nintendo Entertainment System · FCEUmm / EmulatorJS</option>
+        <option value="GB">Game Boy · Gambatte / EmulatorJS</option>
+        <option value="GBC">Game Boy Color · Gambatte / EmulatorJS</option>
+        <option value="GBA">Game Boy Advance · mGBA / EmulatorJS</option>
+        <option value="SNES">Super Nintendo · Snes9x / EmulatorJS</option>
+        <option value="MD">Sega Genesis / Mega Drive · EmulatorJS</option>
+        <option value="SMS">Sega Master System · EmulatorJS</option>
+        <option value="GG">Sega Game Gear · EmulatorJS</option>
+        <option value="SEGACD">Sega CD · EmulatorJS</option>
+        <option value="32X">Sega 32X · PicoDrive / EmulatorJS</option>
+        <option value="SATURN">Sega Saturn · Yabause / EmulatorJS</option>
+        <option value="PS1">PlayStation · PCSX-ReARMed / EmulatorJS</option>
+        <option value="PSP">Sony PSP · PPSSPP / EmulatorJS (threaded)</option>
+        <option value="N64">Nintendo 64 · Mupen64Plus-Next / EmulatorJS</option>
+        <option value="DS">Nintendo DS · melonDS / EmulatorJS</option>
+        <option value="3DS">Nintendo 3DS · Azahar / EmulatorJS (experimental)</option>
+        <option value="VB">Virtual Boy · Beetle VB / EmulatorJS</option>
+        <option value="A2600">Atari 2600 · Ardens / EmulatorJS</option>
+        <option value="A5200">Atari 5200 · EmulatorJS</option>
+        <option value="A7800">Atari 7800 · EmulatorJS</option>
+        <option value="LYNX">Atari Lynx · Beetle Lynx / EmulatorJS</option>
+        <option value="JAGUAR">Atari Jaguar · EmulatorJS</option>
+        <option value="3DO">Panasonic 3DO · Opera / EmulatorJS</option>
+        <option value="PCE">PC Engine / TurboGrafx · Geargrafx / EmulatorJS</option>
+        <option value="PCFX">NEC PC-FX · EmulatorJS</option>
+        <option value="NGP">Neo Geo Pocket · Beetle / EmulatorJS</option>
+        <option value="NGC">Neo Geo Pocket Color · Beetle / EmulatorJS</option>
+        <option value="WSWAN">WonderSwan / Color · Beetle / EmulatorJS</option>
+        <option value="COLECO">ColecoVision · Gearcoleco / EmulatorJS</option>
+        <option value="ARCADE">Arcade · FinalBurn Neo / EmulatorJS</option>
+        <option value="DREAMCAST">Sega Dreamcast · Flycast WASM (experimental)</option>
+        <option value="AMIGA">Commodore Amiga · PUAE / EmulatorJS</option>
+        <option value="C64">Commodore 64 · VICE / EmulatorJS</option>
+        <option value="C128">Commodore 128 · VICE / EmulatorJS</option>
+        <option value="PET">Commodore PET · VICE / EmulatorJS</option>
+        <option value="PLUS4">Commodore Plus/4 · VICE / EmulatorJS</option>
+        <option value="VIC20">Commodore VIC-20 · VICE / EmulatorJS</option>
+        <option value="SG1000">Sega SG-1000 · Gearsystem</option>
+        <option value="ODYSSEY2">Magnavox Odyssey² · O2EM</option>
+        <option value="DOS">MS-DOS · DOSBox Pure / EmulatorJS (threaded)</option>
+        <option value="CDI">Philips CD-i · not integrated</option>
+        <option value="INTV">Intellivision · not integrated</option>
+        <option value="CUSTOM">Other / custom core</option>
+      </select>
+      <div class="modal-note">This importer accepts only WASI Preview 1 core modules built for RETROWEB’s advanced WASI host. Standard RetroArch Emscripten <code>.wasm</code> files are not standalone: install them from the online catalog so RETROWEB stores the matching JavaScript loader too.</div>
+      <button class="primary-button full-button" id="saveCoreButton">Install core <span>→</span></button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="gameModal" aria-hidden="true">
+    <div class="modal game-modal" role="dialog" aria-modal="true" aria-labelledby="gameModalTitle">
+      <button class="modal-close" data-close="gameModal" aria-label="Close">×</button>
+      <div class="game-modal-cover" id="gameModalCover" style="background:linear-gradient(145deg,#27584b,#132923)"><div class="cover-glyph">RW</div><button class="cover-edit-button" id="changeCoverButton" type="button">✎ Artwork</button></div>
+      <div class="game-modal-info"><div class="modal-eyebrow" id="gameModalSystem">GAME DETAILS</div><h2 id="gameModalTitle">Game title</h2><p class="game-modal-meta" id="gameModalMeta"></p><label class="game-core-choice" for="gameSystemSelect"><span>System / platform</span><select id="gameSystemSelect"></select></label><label class="game-core-choice" for="gameCoreSelect"><span>Emulator core / profile</span><select id="gameCoreSelect"></select></label><div class="game-modal-actions"><button class="primary-button" id="launchGameButton">▶ Launch game</button><a class="secondary-button hidden" id="launch3dsPreviewButton" href="https://domenicogonnelli.github.io/gaemboy-3ds-web/" target="_blank" rel="noopener noreferrer">Open alternate 3DS preview ↗</a><button class="secondary-button" id="removeGameButton">Remove</button></div><p class="compatibility-note" id="gameCompatibility"></p></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop player-backdrop" id="playerModal" aria-hidden="true">
+    <div class="player-window" role="dialog" aria-modal="true" aria-label="RETROWEB player">
+      <div class="player-topbar"><div class="player-brand"><span class="mini-brand">R</span><span id="playerGameTitle">NOW PLAYING</span></div><div class="player-top-actions"><span class="player-core-label" id="playerCoreLabel">LIBRETRO CORE</span><button class="player-icon-btn display-settings-trigger" id="displaySettingsButton" type="button" title="Adjust emulator display" aria-label="Adjust emulator display" aria-expanded="false" aria-controls="displaySettingsPanel">⚙ <span>Display</span></button><button class="player-icon-btn" id="fullscreenButton" title="Toggle browser fullscreen" aria-label="Toggle browser fullscreen">⛶</button><button type="button" class="player-icon-btn player-exit" id="exitPlayerButton" title="Exit game" aria-label="Exit game">×</button></div></div>
+      <section class="display-settings-panel hidden" id="displaySettingsPanel" aria-label="Emulator display settings">
+        <div class="display-panel-heading"><div><span class="display-panel-eyebrow">PLAYER CONFIGURATION</span><strong>Display settings</strong></div><button class="display-panel-close" id="closeDisplaySettingsButton" type="button" aria-label="Close display settings">×</button></div>
+        <label class="display-setting-label" for="displayScaleSelect"><span><strong>Upscaling</strong><small>Magnify the game image without stretching it.</small></span><select id="displayScaleSelect" class="display-select"><option value="1">Fit to window · 100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="1.75">175%</option><option value="2">200%</option><option value="2.5">250%</option><option value="3">300%</option><option value="4">400%</option></select></label>
+        <label class="display-smoothing-row" for="displaySmoothing"><span><strong>Smooth scaling</strong><small>Blend pixels when enlarging the picture.</small></span><input type="checkbox" id="displaySmoothing"></label>
+        <div class="display-panel-divider"></div>
+        <div class="display-window-title"><strong>Window size</strong><small>Choose a preset or enter your own dimensions.</small></div>
+        <label class="display-setting-label display-preset-label" for="windowSizePreset"><span><strong>Preset</strong></span><select id="windowSizePreset" class="display-select"><option value="fit">Fit to screen</option><option value="custom">Custom size</option><option value="800x600">800 × 600</option><option value="960x720">960 × 720</option><option value="1024x768">1024 × 768</option><option value="1100x800">1100 × 800</option><option value="1280x900">1280 × 900</option><option value="1440x960">1440 × 960</option></select></label>
+        <div class="display-window-fields"><label for="windowWidthInput">Width <span>px</span><input id="windowWidthInput" type="number" min="480" max="2400" step="10" value="1180" inputmode="numeric"></label><label for="windowHeightInput">Height <span>px</span><input id="windowHeightInput" type="number" min="360" max="1600" step="10" value="900" inputmode="numeric"></label></div>
+        <div class="display-window-actions"><button class="primary-button" id="applyWindowSizeButton" type="button">Apply size</button><button class="secondary-button" id="fitWindowButton" type="button">Fit screen</button></div>
+        <p class="display-panel-status" id="displaySettingsStatus" role="status" aria-live="polite">The window automatically stays inside your browser.</p>
+        <p class="display-panel-footnote" id="displayCanvasInfo">Video output: waiting for game…</p>
+      </section>
+      <div class="player-body">
+        <div class="screen-frame"><div class="screen-glow"></div><canvas id="gameCanvas" width="640" height="480" aria-label="Emulated game video"></canvas><canvas id="wasiCanvas" class="hidden" width="640" height="480" aria-label="Custom WASI core video"></canvas><div class="player-loading" id="playerLoading"><div class="loading-spinner"></div><strong>Preparing your game</strong><span id="playerLoadingText">Loading Libretro core...</span></div><div class="player-error hidden" id="playerError"><div class="player-error-message" id="playerErrorMessage">The game could not be started.</div><button class="secondary-button" id="playerErrorExitButton" type="button">Back to library</button></div>
+          <button class="mobile-pause-button" id="mobilePauseButton" type="button" aria-label="Open pause menu" title="Pause">Ⅱ</button>
+          <div class="pause-overlay hidden" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseMenuTitle"><div class="pause-menu-card"><div class="pause-menu-mark">Ⅱ</div><div class="eyebrow">SESSION INTERRUPTED</div><h2 id="pauseMenuTitle">Game <em>paused.</em></h2><p id="pauseMenuGameName">Your game is safely paused.</p><div class="pause-menu-actions"><button class="primary-button" id="resumeGameButton">▶ Resume game</button></div>
+            <section class="save-manager" aria-label="Game saves">
+              <div class="save-manager-heading"><div><strong>GAME SAVES</strong><small>Battery data auto-saves every 20 seconds</small></div><span class="save-manager-chip">LOCAL</span></div>
+              <div class="save-manager-status" id="saveManagerStatus" role="status" aria-live="polite">Preparing save manager…</div>
+              <div class="save-manager-actions"><button type="button" class="secondary-button" id="saveBatteryNowButton">Save battery data</button><button type="button" class="secondary-button" id="exportBatterySaveButton">Export .srm / .sav</button><button type="button" class="secondary-button" id="importBatterySaveButton">Import save file</button></div>
+              <div class="save-slots-title"><strong>SAVE STATES</strong><small>Auto checkpoint + three manual slots</small></div>
+              <div class="save-slot-grid" id="saveSlotGrid"></div>
+              <p class="save-manager-footnote">Saves live in this browser on this device, not in the cloud. State snapshots require a supported browser core. Export important saves before clearing site data.</p>
+            </section>
+            <div class="pause-menu-actions pause-secondary-actions"><button class="secondary-button" id="pauseDisplaySettingsButton">⚙ Display options</button><button class="secondary-button" id="pauseFullscreenButton">⛶ Browser fullscreen</button><button class="pause-exit-button" id="exitPausedGameButton" type="button">Exit to library</button></div>
+            <div class="pause-menu-hint">ESC TO RESUME · START + SELECT ON CONTROLLER</div></div></div>
+        </div>
+        <div class="player-toolbar"><div class="player-status"><span class="live-dot"></span><span id="playerStatusText">CORE INITIALIZING</span></div><div class="player-controls"><button id="pauseButton" class="player-control">Ⅱ <span>Pause</span></button><button id="muteButton" class="player-control">♫ <span>Mute</span></button><span class="key-hint">ESC · PAUSE</span></div></div>
+        <div class="touch-controls" id="touchControls"><div class="touch-dpad"><button data-pad="4">▲</button><div><button data-pad="6">◀</button><button data-pad="7">▶</button></div><button data-pad="5">▼</button></div><div class="touch-middle"><div class="touch-shoulders"><button data-pad="10">L</button><button data-pad="11">R</button></div><div class="touch-start-select"><button data-pad="2">SELECT</button><button data-pad="3">START</button></div></div><div class="touch-ab"><button data-pad="0">B</button><button data-pad="8">A</button><button data-pad="9">X</button><button data-pad="1">Y</button></div></div>
+      </div>
+      <div class="player-footer"><span>RETROWEB PLAYER <b>·</b> LOCAL SESSION</span><span>GAME FILES STAY ON THIS DEVICE</span></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="helpModal" aria-hidden="true">
+    <div class="modal modal-small" role="dialog" aria-modal="true" aria-labelledby="helpTitle"><button class="modal-close" data-close="helpModal" aria-label="Close">×</button><div class="modal-eyebrow">QUICK START</div><h2 id="helpTitle">How to <em>play.</em></h2><div class="help-steps"><div><b>01</b><p>Import a game file that you own or are permitted to use.</p></div><div><b>02</b><p>Open Core Manager and click Install core on a matching system.</p></div><div><b>03</b><p>Open your game and press Launch. RETROWEB prefers a matching local Libretro core; EmulatorJS is the fallback where a Libretro browser core is unavailable.</p></div></div><div class="modal-note">Keyboard: arrows = D-pad, Z/X/A/S = face buttons, Q/W = L/R, Enter = Start, Shift = Select. I/K/J/L = left stick, T/G/F/H = right stick. Open <b>Controllers</b> to remap keyboard keys or a gamepad. Press <b>Esc</b> to pause or resume; on phones, tap the floating pause button. Touch controls include D-pad, A/B/X/Y, L/R, Start and Select.</div><button class="primary-button full-button" data-close="helpModal">Got it</button></div>
+  </div>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+</body>
+</html>

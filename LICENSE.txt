@@ -1,0 +1,3 @@
+RETROWEB prototype source code is provided for personal, educational and modification use.
+
+Third-party components are not bundled in this folder. At runtime, RETROWEB loads the Libretro WASM host from konsumer/libretro-wasm (MIT) and @easywasm/wasi from esm.sh. Their respective licenses and terms apply.

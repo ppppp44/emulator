@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="color-scheme" content="dark">
+  <title>RETROWEB · EmulatorJS</title>
+  <style>
+    *{box-sizing:border-box}html,body,#game{width:100%;height:100%;min-height:100%;margin:0;padding:0;background:#000;overflow:hidden}body{display:block}#game{position:absolute;inset:0}canvas{max-width:100%;max-height:100%;object-fit:contain}
+  </style>
+  <script>
+  (() => {
+    const params = new URLSearchParams(location.search);
+    const core = params.get("core");
+    const version = params.get("version") || "stable";
+    const allowedCores = new Set(["nes","snes","n64","gb","gba","nds","3ds","vb","segaMS","segaGG","segaMD","segaCD","sega32x","segaSaturn","psx","ppsspp","atari2600","a5200","atari7800","lynx","jaguar","3do","pce","pcfx","ngp","ws","coleco","arcade","vice_x64sc","vice_x128","puae","vice_xpet","vice_xplus4","vice_xvic","dosbox_pure"]);
+    const allowedVersions = new Set(["stable","4.3.0-pre"]);
+    const send = (type, extra = {}) => { try { parent.postMessage({ type, ...extra }, location.origin); } catch {} };
+    if (!allowedCores.has(core) || !allowedVersions.has(version)) {
+      send("RETROWEB_EJS_ERROR", { message: "The requested EmulatorJS core or runtime version is not in RETROWEB's allowlist." });
+      throw new Error("Blocked unsupported EmulatorJS core configuration.");
+    }
+    if (!params.get("gameUrl")?.startsWith("blob:")) {
+      send("RETROWEB_EJS_ERROR", { message: "The local game Blob URL is missing or invalid." });
+      throw new Error("Missing EmulatorJS game Blob URL.");
+    }
+
+    window.EJS_player = "#game";
+    window.EJS_core = core;
+    window.EJS_gameUrl = params.get("gameUrl");
+    window.EJS_pathtodata = `https://cdn.emulatorjs.org/${version}/data/`;
+    window.EJS_gameName = params.get("gameName") || "RETROWEB game";
+    window.EJS_gameID = Math.max(1, Number(params.get("gameId")) || 1);
+    window.EJS_threads = params.get("threads") === "1";
+    window.EJS_startOnLoaded = true;
+    window.EJS_disableAutoLang = true;
+    window.EJS_volume = 0.8;
+    window.EJS_fixedSaveInterval = 10000;
+    window.EJS_noAutoFocus = false;
+    const biosUrl = params.get("biosUrl");
+    if (biosUrl?.startsWith("blob:")) window.EJS_biosUrl = biosUrl;
+    const controlScheme = params.get("controlScheme");
+    if (controlScheme) window.EJS_controlScheme = controlScheme;
+    try {
+      const defaultControls = JSON.parse(params.get("defaultControls") || "{}");
+      if (defaultControls && typeof defaultControls === "object") window.EJS_defaultControls = defaultControls;
+    } catch (error) {
+      send("RETROWEB_EJS_STATUS", { message: `Keyboard mapping could not be read: ${error.message}` });
+    }
+
+    // Give EmulatorJS the same N64 layout as RETROWEB's Libretro backend:
+    // left stick = Control Stick, right stick = D-pad, physical D-pad also
+    // remains active. This stops the right stick from being consumed as the
+    // N64 C-buttons (camera) and applies the user's saved axis/button remaps.
+    if (String(params.get("system") || "").toUpperCase() === "N64") {
+      let controllerSettings = {};
+      try { controllerSettings = JSON.parse(params.get("controllerSettings") || "{}"); }
+      catch { controllerSettings = {}; }
+      const fallback = {
+        deadzone: 0.18,
+        bindings: {
+          up: { type: "button", index: 12 }, down: { type: "button", index: 13 },
+          left: { type: "button", index: 14 }, right: { type: "button", index: 15 },
+          b: { type: "button", index: 0 }, a: { type: "button", index: 1 },
+          y: { type: "button", index: 2 }, x: { type: "button", index: 3 },
+          l: { type: "button", index: 4 }, r: { type: "button", index: 5 },
+          z: { type: "button", index: 6 }, r2: { type: "button", index: 7 },
+          select: { type: "button", index: 8 }, start: { type: "button", index: 9 },
+          l3: { type: "button", index: 10 }, r3: { type: "button", index: 11 }
+        },
+        analog: {
+          leftX: { axis: 0, invert: false }, leftY: { axis: 1, invert: false },
+          rightX: { axis: 2, invert: false }, rightY: { axis: 3, invert: false }
+        }
+      };
+      const settings = {
+        deadzone: Number.isFinite(Number(controllerSettings.deadzone)) ? Math.min(0.6, Math.max(0.05, Number(controllerSettings.deadzone))) : fallback.deadzone,
+        bindings: { ...fallback.bindings, ...(controllerSettings.bindings || {}) },
+        analog: {
+          ...fallback.analog, ...(controllerSettings.analog || {}),
+          // GameSir G8+ wired: A1/A2 track the left stick (axes[0]/axes[1]).
+          leftX: { axis: 0, invert: false },
+          leftY: { axis: 1, invert: false }
+        }
+      };
+      const selectedGamepadIndex = Number(params.get("gamepadIndex"));
+      const nativeGetGamepads = navigator.getGamepads?.bind(navigator);
+
+      const clampAxis = value => Math.max(-1, Math.min(1, Number.isFinite(Number(value)) ? Number(value) : 0));
+      const readAxis = (pad, key) => {
+        const binding = settings.analog[key] || fallback.analog[key];
+        const raw = clampAxis(pad.axes?.[Number(binding.axis)] || 0);
+        return binding.invert === true ? -raw : raw;
+      };
+      const applyDeadzone = value => {
+        const absolute = Math.abs(value);
+        if (absolute <= settings.deadzone) return 0;
+        return Math.sign(value) * ((absolute - settings.deadzone) / (1 - settings.deadzone));
+      };
+      const readBindingValue = (pad, binding) => {
+        if (!binding) return 0;
+        if (binding.type === "axis") {
+          const axisValue = clampAxis(pad.axes?.[Number(binding.index)] || 0) * (Number(binding.direction) < 0 ? -1 : 1);
+          return Math.max(0, axisValue);
+        }
+        const button = pad.buttons?.[Number(binding.index)];
+        return Math.max(Number(button?.value || 0), button?.pressed ? 1 : 0);
+      };
+      const virtualButton = value => {
+        const normalized = Math.max(0, Math.min(1, Number(value) || 0));
+        return { pressed: normalized >= 0.5, touched: normalized > 0, value: normalized };
+      };
+
+      function remapN64Gamepad(pad) {
+        const leftX = applyDeadzone(readAxis(pad, "leftX"));
+        const leftY = applyDeadzone(readAxis(pad, "leftY"));
+        const rightX = readAxis(pad, "rightX");
+        const rightY = readAxis(pad, "rightY");
+        const dz = settings.deadzone;
+        const buttons = Array.from({ length: Math.max(16, pad.buttons?.length || 0) }, (_, index) => {
+          const source = pad.buttons?.[index];
+          return source ? { pressed: Boolean(source.pressed), touched: Boolean(source.touched), value: Number(source.value || 0) } : virtualButton(0);
+        });
+
+        // Present a normalized standard gamepad to EmulatorJS, sourcing all
+        // button values from RETROWEB's saved mapping rather than assuming the
+        // controller uses the browser's standard physical button numbers.
+        const standardButtons = [
+          [0, "b"], [1, "a"], [2, "y"], [3, "x"], [4, "l"], [5, "r"],
+          [6, "z"], [7, "r2"], [8, "select"], [9, "start"], [10, "l3"], [11, "r3"]
+        ];
+        for (const [index, action] of standardButtons) {
+          buttons[index] = virtualButton(readBindingValue(pad, settings.bindings[action] || fallback.bindings[action]));
+        }
+
+        // Right-stick directions augment the real D-pad, but no longer reach
+        // the N64 C-button axes. This is the requested right-stick-to-D-pad map.
+        const dpad = [
+          [12, "up", -rightY], [13, "down", rightY],
+          [14, "left", -rightX], [15, "right", rightX]
+        ];
+        for (const [index, action, rightStickValue] of dpad) {
+          const physicalValue = readBindingValue(pad, settings.bindings[action] || fallback.bindings[action]);
+          buttons[index] = virtualButton(Math.max(physicalValue, rightStickValue >= dz ? 1 : 0));
+        }
+
+        const axes = Array.from(pad.axes || []);
+        while (axes.length < 4) axes.push(0);
+        axes[0] = leftX;
+        axes[1] = leftY;
+        axes[2] = 0;
+        axes[3] = 0;
+
+        return new Proxy(pad, {
+          get(target, property) {
+            if (property === "axes") return axes;
+            if (property === "buttons") return buttons;
+            if (property === "mapping") return "standard";
+            return Reflect.get(target, property, target);
+          }
+        });
+      }
+
+      if (typeof nativeGetGamepads === "function") {
+        const remappedGetGamepads = () => {
+          const pads = Array.from(nativeGetGamepads() || []);
+          const connected = pads.find(pad => pad?.connected);
+          return pads.map(pad => {
+            if (!pad?.connected) return pad;
+            const selected = Number.isInteger(selectedGamepadIndex) && selectedGamepadIndex >= 0
+              ? Number(pad.index) === selectedGamepadIndex
+              : pad === connected;
+            return selected ? remapN64Gamepad(pad) : pad;
+          });
+        };
+        try {
+          Object.defineProperty(navigator, "getGamepads", { configurable: true, value: remappedGetGamepads });
+        } catch {
+          try { Object.defineProperty(Navigator.prototype, "getGamepads", { configurable: true, value: remappedGetGamepads }); }
+          catch (error) { send("RETROWEB_EJS_STATUS", { message: `N64 controller remapping unavailable: ${error.message}` }); }
+        }
+      }
+    }
+
+    // EmulatorJS has its own keyboard/gamepad remapping, quick saves and
+    // persistent save database. Keep those controls available inside this
+    // iframe so its DOM and listeners never collide with RETROWEB.
+    const visible = () => ({ visible: true });
+    window.EJS_Buttons = {
+      playPause: visible(), restart: visible(), mute: visible(), settings: visible(),
+      fullscreen: visible(), saveState: visible(), loadState: visible(),
+      gamepad: visible(), volume: visible(), saveSavFiles: visible(), loadSavFiles: visible(),
+      quickSave: visible(), quickLoad: visible(), screenshot: visible(), cacheManager: visible(),
+      exitEmulation: { visible: false }
+    };
+    window.EJS_ready = () => send("RETROWEB_EJS_STATUS", { message: `EmulatorJS ${core} runtime loaded; preparing game...` });
+    window.EJS_onGameStart = () => send("RETROWEB_EJS_READY", { core, version });
+    window.EJS_onExit = () => send("RETROWEB_EJS_STATUS", { message: "EmulatorJS session ended." });
+    window.EJS_onSaveUpdate = event => {
+      const save = event?.save;
+      if (save) send("RETROWEB_EJS_SAVE_UPDATE", { save, hash: event?.hash || "", format: event?.format || "sav" });
+      send("RETROWEB_EJS_STATUS", { message: "EmulatorJS local save database updated." });
+    };
+
+    window.addEventListener("error", event => {
+      const text = event?.message || event?.error?.message || "Unknown EmulatorJS loading error.";
+      send("RETROWEB_EJS_STATUS", { message: `EmulatorJS diagnostic: ${String(text).slice(0, 220)}` });
+    });
+    window.addEventListener("unhandledrejection", event => {
+      const text = event?.reason?.message || String(event?.reason || "Unknown loading rejection.");
+      send("RETROWEB_EJS_STATUS", { message: `EmulatorJS loading: ${String(text).slice(0, 220)}` });
+    });
+
+    const loader = document.createElement("script");
+    loader.src = `${window.EJS_pathtodata}loader.js`;
+    loader.crossOrigin = "anonymous";
+    loader.onerror = () => send("RETROWEB_EJS_ERROR", { message: `Could not fetch EmulatorJS loader.js from ${window.EJS_pathtodata}. Check your internet connection or CDN access.` });
+    document.head.append(loader);
+  })();
+  </script>
+</head>
+<body><div id="game" aria-label="EmulatorJS game canvas"></div></body>
+</html>
